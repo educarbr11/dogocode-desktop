@@ -133,6 +133,20 @@ $scales = @(
     @{ Qualifier = 400; Multiplier = 4.00 }
 )
 
+# MakeAppx validates manifest image references against literal package files.
+# Keep the base assets alongside their qualified scale/target-size variants.
+$baseAssets = @(
+    @{ Name = "AppList.png"; Width = 44; Height = 44 },
+    @{ Name = "SmallTile.png"; Width = 71; Height = 71 },
+    @{ Name = "MedTile.png"; Width = 150; Height = 150 },
+    @{ Name = "WideTile.png"; Width = 310; Height = 150 },
+    @{ Name = "LargeTile.png"; Width = 310; Height = 310 },
+    @{ Name = "StoreLogo.png"; Width = 50; Height = 50 }
+)
+foreach ($asset in $baseAssets) {
+    Add-AssetSpec $assetSpecs $asset.Name $asset.Width $asset.Height
+}
+
 function Get-ScaledSize([int]$BaseSize, [double]$Multiplier) {
     return [int][Math]::Round(
         $BaseSize * $Multiplier,

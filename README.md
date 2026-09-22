@@ -205,9 +205,10 @@ A matriz oficial da marca usada no pacote está em
 transparente e margem segura; não adicione disco branco, backplate, texto ou
 sombra ao arquivo.
 
-Durante o build, `scripts/build-msix.ps1` gera 77 assets com os nomes e
+Durante o build, `scripts/build-msix.ps1` gera 83 assets com os nomes e
 dimensões esperados pelo Windows:
 
+- os seis arquivos-base referenciados diretamente pelo manifesto;
 - `AppList.targetsize-*` em 14 tamanhos, incluindo variantes para tema claro e escuro;
 - `AppList.scale-*`;
 - `SmallTile.scale-*`, `MedTile.scale-*`, `WideTile.scale-*` e `LargeTile.scale-*`;
