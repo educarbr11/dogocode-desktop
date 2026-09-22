@@ -197,3 +197,26 @@ winget install "MSIX Packaging Tool"
 
 O pipeline deste repositório não depende da captura interativa: ele usa o
 `MakeAppx.exe` do Windows SDK para gerar um pacote reproduzível.
+
+### Assets de ícone do Windows
+
+A matriz oficial da marca usada no pacote está em
+`src-tauri/icons/icon-store-master.png`. Ela possui fundo realmente
+transparente e margem segura; não adicione disco branco, backplate, texto ou
+sombra ao arquivo.
+
+Durante o build, `scripts/build-msix.ps1` gera 77 assets com os nomes e
+dimensões esperados pelo Windows:
+
+- `AppList.targetsize-*` em 14 tamanhos, incluindo variantes para tema claro e escuro;
+- `AppList.scale-*`;
+- `SmallTile.scale-*`, `MedTile.scale-*`, `WideTile.scale-*` e `LargeTile.scale-*`;
+- `StoreLogo.scale-*`, incluindo variante para tema claro.
+
+Os arquivos do executável (`icon.ico`, `32x32.png`, `128x128.png` e demais
+ícones Tauri) são derivados da mesma matriz para manter a identidade visual
+consistente. Sempre gere novamente os assets ao substituir a matriz:
+
+```bash
+npm run tauri icon -- src-tauri/icons/icon-store-master.png
+```

@@ -69,7 +69,7 @@ New-Item -ItemType Directory -Path $assetsPath -Force | Out-Null
 
 Copy-Item -LiteralPath $resolvedExecutable -Destination (Join-Path $layoutPath "DoGoCode.exe")
 
-$sourceIcon = Join-Path $iconsPath "icon.png"
+$sourceIcon = Join-Path $iconsPath "icon-store-master.png"
 if (-not (Test-Path -LiteralPath $sourceIcon -PathType Leaf)) {
     throw "Source icon not found: $sourceIcon"
 }
@@ -107,22 +107,87 @@ function Write-ContainedPng {
     }
 }
 
-$assetSizes = @(
-    @{ Name = "StoreLogo.png"; Width = 50; Height = 50 },
-    @{ Name = "Square44x44Logo.png"; Width = 44; Height = 44 },
-    @{ Name = "Square71x71Logo.png"; Width = 71; Height = 71 },
-    @{ Name = "Square150x150Logo.png"; Width = 150; Height = 150 },
-    @{ Name = "Square310x310Logo.png"; Width = 310; Height = 310 },
-    @{ Name = "Wide310x150Logo.png"; Width = 310; Height = 150 }
+function Add-AssetSpec {
+    param(
+        [Parameter(Mandatory = $true)][System.Collections.Generic.List[object]]$Specs,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][int]$Width,
+        [Parameter(Mandatory = $true)][int]$Height
+    )
+
+    $Specs.Add([PSCustomObject]@{
+        Name = $Name
+        Width = $Width
+        Height = $Height
+    })
+}
+
+$assetSpecs = [System.Collections.Generic.List[object]]::new()
+$scales = @(
+    @{ Qualifier = 100; Multiplier = 1.00 },
+    @{ Qualifier = 125; Multiplier = 1.25 },
+    @{ Qualifier = 150; Multiplier = 1.50 },
+    @{ Qualifier = 200; Multiplier = 2.00 },
+    @{ Qualifier = 400; Multiplier = 4.00 }
 )
 
-foreach ($asset in $assetSizes) {
+function Get-ScaledSize([int]$BaseSize, [double]$Multiplier) {
+    return [int][Math]::Round(
+        $BaseSize * $Multiplier,
+        [MidpointRounding]::AwayFromZero
+    )
+}
+
+# Primary Windows icon. Target-size variants prevent Windows from applying an
+# automatic system backplate. The same transparent mark supports both themes.
+$targetSizes = @(16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256)
+foreach ($size in $targetSizes) {
+    Add-AssetSpec $assetSpecs "AppList.targetsize-$size.png" $size $size
+    Add-AssetSpec $assetSpecs "AppList.targetsize-$($size)_altform-unplated.png" $size $size
+    Add-AssetSpec $assetSpecs "AppList.targetsize-$($size)_altform-lightunplated.png" $size $size
+}
+
+foreach ($scale in $scales) {
+    $appListSize = Get-ScaledSize 44 $scale.Multiplier
+    Add-AssetSpec $assetSpecs "AppList.scale-$($scale.Qualifier).png" $appListSize $appListSize
+
+    $smallTileSize = Get-ScaledSize 71 $scale.Multiplier
+    Add-AssetSpec $assetSpecs "SmallTile.scale-$($scale.Qualifier).png" $smallTileSize $smallTileSize
+
+    $mediumTileSize = Get-ScaledSize 150 $scale.Multiplier
+    Add-AssetSpec $assetSpecs "MedTile.scale-$($scale.Qualifier).png" $mediumTileSize $mediumTileSize
+
+    $wideTileWidth = Get-ScaledSize 310 $scale.Multiplier
+    $wideTileHeight = Get-ScaledSize 150 $scale.Multiplier
+    Add-AssetSpec $assetSpecs "WideTile.scale-$($scale.Qualifier).png" $wideTileWidth $wideTileHeight
+
+    $largeTileSize = Get-ScaledSize 310 $scale.Multiplier
+    Add-AssetSpec $assetSpecs "LargeTile.scale-$($scale.Qualifier).png" $largeTileSize $largeTileSize
+
+    $storeLogoSize = Get-ScaledSize 50 $scale.Multiplier
+    Add-AssetSpec $assetSpecs "StoreLogo.scale-$($scale.Qualifier).png" $storeLogoSize $storeLogoSize
+    Add-AssetSpec $assetSpecs "StoreLogo.scale-$($scale.Qualifier)_altform-colorful_theme-light.png" $storeLogoSize $storeLogoSize
+}
+
+foreach ($asset in $assetSpecs) {
+    $destination = Join-Path $assetsPath $asset.Name
     Write-ContainedPng `
         -Source $sourceIcon `
-        -Destination (Join-Path $assetsPath $asset.Name) `
+        -Destination $destination `
         -Width $asset.Width `
         -Height $asset.Height
+
+    $generatedImage = [System.Drawing.Image]::FromFile($destination)
+    try {
+        if ($generatedImage.Width -ne $asset.Width -or $generatedImage.Height -ne $asset.Height) {
+            throw "Invalid dimensions for $($asset.Name): $($generatedImage.Width)x$($generatedImage.Height)"
+        }
+    } finally {
+        $generatedImage.Dispose()
+    }
 }
+
+Write-Host "Generated $($assetSpecs.Count) Microsoft Store image assets."
 
 function ConvertTo-XmlAttributeValue([string]$Value) {
     return [System.Security.SecurityElement]::Escape($Value)
