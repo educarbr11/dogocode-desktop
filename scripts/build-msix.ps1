@@ -109,13 +109,15 @@ function Write-ContainedPng {
 
 function Add-AssetSpec {
     param(
-        [Parameter(Mandatory = $true)][System.Collections.Generic.List[object]]$Specs,
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [System.Collections.Generic.List[object]]$Specs,
         [Parameter(Mandatory = $true)][string]$Name,
         [Parameter(Mandatory = $true)][int]$Width,
         [Parameter(Mandatory = $true)][int]$Height
     )
 
-    $Specs.Add([PSCustomObject]@{
+    [void]$Specs.Add([PSCustomObject]@{
         Name = $Name
         Width = $Width
         Height = $Height
