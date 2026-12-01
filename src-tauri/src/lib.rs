@@ -42,8 +42,16 @@
 
 use tauri_plugin_updater::UpdaterExt;
 
+// WebKitGTK não tem WebUSB; só o Linux precisa da ponte (Windows usa o WebView2).
+#[cfg(target_os = "linux")]
+mod usb;
+
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "linux")]
+    let builder = usb::install(builder);
+
+    builder
         .setup(|app| {
             // Store releases are updated by Microsoft Store. Running a second
             // updater would bypass Store package management and certification.

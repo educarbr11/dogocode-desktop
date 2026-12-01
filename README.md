@@ -142,6 +142,25 @@ git push origin release
 - Updater não encontra atualização: validar se `latest.json` foi publicado na release mais recente.
 - Build CI falha por assinatura: revisar `TAURI_SIGNING_PRIVATE_KEY` e `TAURI_KEY_PASSWORD`.
 
+## micro:bit no Linux (botão "Conectar")
+
+O webview do Tauri no Linux (WebKitGTK) não tem WebUSB. Por isso `src-tauri/src/usb.rs`
+(comandos Rust, via `nusb`) e `src-tauri/usb-shim.js` (injetado antes da página) fornecem
+um `navigator.usb` mínimo, só para placas DAPLink/micro:bit (VID `0x0D28`). No Windows o
+WebView2 usa o WebUSB nativo e o shim não é instalado.
+
+- O usuário precisa de permissão no dispositivo. Pacotes AppImage não instalam regras udev; crie
+  `/etc/udev/rules.d/50-microbit.rules` e rode `sudo udevadm control --reload && sudo udevadm trigger`:
+
+  ```
+  SUBSYSTEM=="usb", ATTR{idVendor}=="0d28", MODE="0664", GROUP="plugdev"
+  ```
+
+  (o usuário também precisa estar no grupo `plugdev`).
+- Só um programa por vez pode usar o micro:bit: feche abas do MakeCode conectadas por WebUSB
+  (Chrome/Brave) ou o app acusa `interface is busy`.
+- Testes do shim: `node --test src-tauri/usb-shim.test.mjs`.
+
 ## Publicação na Microsoft Store como MSIX
 
 O workflow `.github/workflows/store-msix.yml` gera um pacote separado para a
