@@ -47,7 +47,8 @@ use tauri_plugin_updater::UpdaterExt;
 mod usb;
 
 pub fn run() {
-    let builder = tauri::Builder::default();
+    // Abre links externos (ex.: banner da home) no navegador do sistema via window.__TAURI__.opener.
+    let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
     #[cfg(target_os = "linux")]
     let builder = usb::install(builder);
 
